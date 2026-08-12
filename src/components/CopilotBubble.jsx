@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { STATION_BY_ID } from "../data/stations.js";
+import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 
-const SUGGESTED_PROMPTS = [
+const GENERIC_PROMPTS = [
   "Which stations have outages right now?",
   "How do I get from Buckhead to the airport?",
   "Is Five Points accessible today?",
@@ -28,6 +30,7 @@ export default function CopilotBubble() {
 }
 
 function CopilotPanel({ onClose }) {
+  const { advisories } = useAdvisories();
   const chat = useMemo(
     () => ({
       transport: new DefaultChatTransport({ api: "/api/chat" }),
@@ -123,7 +126,11 @@ function CopilotPanel({ onClose }) {
           className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-marta-bg"
         >
           {messages.length === 0 && (
-            <EmptyState onPick={submitPrompt} busy={busy} />
+            <EmptyState
+              onPick={submitPrompt}
+              busy={busy}
+              advisories={advisories}
+            />
           )}
           {messages.map((m) => (
             <MessageBubble key={m.id} message={m} />
@@ -182,15 +189,49 @@ function CopilotPanel({ onClose }) {
   );
 }
 
-function EmptyState({ onPick, busy }) {
+function EmptyState({ onPick, busy, advisories }) {
+  const outages = advisories.filter((a) => a.status === "outage");
+  const partials = advisories.filter((a) => a.status === "partial");
+  const firstOutageStation =
+    outages[0] && (STATION_BY_ID[outages[0].stationId]?.name ?? outages[0].stationId);
+
+  // A live opening line that adapts to today's advisory state — so the first
+  // impression is "this thing already knows the current situation" rather than
+  // a blank canvas.
+  const opener = (() => {
+    if (outages.length === 0 && partials.length === 0) {
+      return "Hi — I'm your Accessibility Copilot. All monitored MARTA elevators are operational right now. I can plan an accessible route or answer questions about any station.";
+    }
+    if (outages.length > 0) {
+      return `Hi — I'm your Accessibility Copilot. Heads up: ${firstOutageStation} has an elevator outage today${
+        outages.length > 1 ? ` (plus ${outages.length - 1} more)` : ""
+      }. Want help planning around it?`;
+    }
+    return `Hi — I'm your Accessibility Copilot. ${partials.length} station${
+      partials.length === 1 ? " has" : "s have"
+    } partial elevator issues today. Ask me anything or plan an accessible route.`;
+  })();
+
+  // Dynamic first prompt when there's an outage — the fastest path to the
+  // marquee demo moment.
+  const prompts =
+    outages.length > 0 && firstOutageStation
+      ? [
+          `Plan me around the ${firstOutageStation} outage`,
+          ...GENERIC_PROMPTS.filter((p) => !p.includes(firstOutageStation)),
+        ].slice(0, 3)
+      : GENERIC_PROMPTS;
+
   return (
     <div>
-      <p className="text-sm text-marta-ink/70 mb-3">
-        Ask about elevator advisories, plan an accessible trip, or check a
-        station&rsquo;s status.
-      </p>
+      <div className="rounded-2xl bg-white border border-black/10 shadow-sm px-3.5 py-2.5 text-sm text-marta-ink leading-snug mb-4">
+        {opener}
+      </div>
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-marta-ink/50 mb-2">
+        Try
+      </div>
       <div className="space-y-2">
-        {SUGGESTED_PROMPTS.map((p) => (
+        {prompts.map((p) => (
           <button
             key={p}
             type="button"

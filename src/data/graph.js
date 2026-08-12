@@ -7,13 +7,18 @@ export const TRANSFER_MINUTES = 4;
 // Surface / connector edges outside the rail line sequences.
 // The Civic Center ↔ Georgia State connector powers the accessible alternative
 // when Five Points is closed. Modeled as a surface transfer with realistic cost.
+// Demo simplification: in reality, an accessible alternative from Civic Center
+// to Georgia State would combine short walking, MARTA Mobility paratransit,
+// or the Atlanta Streetcar (which passes both areas). We model it as a single
+// "Accessible Shuttle" edge for the demo. Real production would need per-entrance
+// path data and paratransit scheduling.
 const CONNECTOR_EDGES = [
   {
     from: "civic-center",
     to: "georgia-state",
-    line: "Transfer",
+    line: "Shuttle",
     minutes: 12,
-    label: "Accessible surface transfer",
+    label: "Accessible Shuttle (demo)",
   },
 ];
 

@@ -1,4 +1,4 @@
-import { STATION_BY_ID, LINE_COLORS } from "../data/stations.js";
+import { STATION_BY_ID, LINE_COLORS, LINE_LABELS } from "../data/stations.js";
 import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 
 /**
@@ -78,7 +78,7 @@ function Segment({ segment, advisoriesMap, isFirst, isLast }) {
           className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded text-white"
           style={{ backgroundColor: color ?? "#64748b" }}
         >
-          {segment.line}
+          {LINE_LABELS[segment.line] ?? segment.line}
         </span>
         <span>
           {segment.stopCount} stop{segment.stopCount === 1 ? "" : "s"} · ~
@@ -119,10 +119,10 @@ function buildSegments(route) {
       j++;
     }
     const stopCount = j - i;
-    // For non-rail (Transfer) legs, use the actual edge weight from graph
-    // (approximated here since we don't re-import; keep it simple: 12 min for Transfer).
+    // For the Accessible Shuttle connector, use the actual edge weight from
+    // graph (approximated here since we don't re-import; 12 min per hop).
     let displayMinutes = minutes;
-    if (line === "Transfer") displayMinutes = 12 * stopCount;
+    if (line === "Shuttle") displayMinutes = 12 * stopCount;
     segments.push({ type: "leg", line, stopCount, minutes: displayMinutes });
     segments.push({ type: "station", stationId: route.legs[j - 1].to });
     i = j;

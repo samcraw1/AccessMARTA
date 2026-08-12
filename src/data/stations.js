@@ -156,4 +156,10 @@ export const LINE_COLORS = {
   Gold: "#c9a748",
   Blue: "#1c78c9",
   Green: "#2fa663",
+  Shuttle: "#7c3aed",
+};
+
+// Human-readable line names for lines that aren't a straightforward color.
+export const LINE_LABELS = {
+  Shuttle: "Accessible Shuttle",
 };

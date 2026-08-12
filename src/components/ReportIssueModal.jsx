@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { STATION_BY_ID } from "../data/stations.js";
+import { notifyReportsChanged } from "../lib/useReports.js";
 
 const STORAGE_KEY = "accessmarta.reports";
 const CATEGORIES = [
@@ -53,6 +54,7 @@ export default function ReportIssueModal({
       STORAGE_KEY,
       JSON.stringify([entry, ...existing].slice(0, 50))
     );
+    notifyReportsChanged();
     setSubmitted(true);
     setTimeout(onClose, 1600);
   }

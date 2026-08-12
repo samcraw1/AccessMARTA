@@ -16,6 +16,7 @@ import {
   LINE_COLORS,
 } from "../data/stations.js";
 import LinePill from "./LinePill.jsx";
+import { useReports } from "../lib/useReports.js";
 
 const STATUS_STYLE = {
   operational: { color: "#10b981", label: "Operational" },
@@ -37,6 +38,16 @@ export default function AccessibilityMap({
 }) {
   const [selectedId, setSelectedId] = useState(null);
   const selected = selectedId ? STATION_BY_ID[selectedId] : null;
+  const reports = useReports();
+  const reportsByStation = useMemo(() => {
+    const grouped = new Map();
+    for (const r of reports) {
+      if (!r.stationId) continue;
+      if (!grouped.has(r.stationId)) grouped.set(r.stationId, []);
+      grouped.get(r.stationId).push(r);
+    }
+    return grouped;
+  }, [reports]);
 
   const bounds = useMemo(() => {
     const pts = STATIONS.map((s) => [s.latitude, s.longitude]);
@@ -90,6 +101,7 @@ export default function AccessibilityMap({
           const status = advisoriesMap[s.id]?.status ?? "operational";
           const style = STATUS_STYLE[status];
           const isSelected = selectedId === s.id;
+          const reportCount = reportsByStation.get(s.id)?.length ?? 0;
           return (
             <CircleMarker
               key={s.id}
@@ -107,6 +119,44 @@ export default function AccessibilityMap({
                 <div className="text-xs">
                   <div className="font-semibold">{s.name}</div>
                   <div style={{ color: style.color }}>{style.label}</div>
+                  {reportCount > 0 && (
+                    <div className="text-marta-ink/70">
+                      {reportCount} rider report{reportCount === 1 ? "" : "s"}
+                    </div>
+                  )}
+                </div>
+              </Tooltip>
+            </CircleMarker>
+          );
+        })}
+
+        {/* Community reports: small purple flags slightly offset northeast of
+            their station so they don't overlap the status dot. */}
+        {[...reportsByStation.entries()].map(([stationId, group]) => {
+          const s = STATION_BY_ID[stationId];
+          if (!s) return null;
+          const offset = 0.0018;
+          return (
+            <CircleMarker
+              key={`report-${stationId}`}
+              center={[s.latitude + offset, s.longitude + offset]}
+              radius={5}
+              pathOptions={{
+                color: "#ffffff",
+                weight: 1.5,
+                fillColor: "#7c3aed",
+                fillOpacity: 0.95,
+              }}
+              eventHandlers={{ click: () => setSelectedId(stationId) }}
+            >
+              <Tooltip direction="top" offset={[0, -4]}>
+                <div className="text-xs">
+                  <div className="font-semibold text-purple-700">
+                    Rider report{group.length === 1 ? "" : "s"}
+                  </div>
+                  <div className="text-marta-ink/70">
+                    {group.length} at {s.name}
+                  </div>
                 </div>
               </Tooltip>
             </CircleMarker>
@@ -151,6 +201,7 @@ export default function AccessibilityMap({
         <StationSheet
           station={selected}
           advisory={advisoriesMap[selected.id] ?? null}
+          reports={reportsByStation.get(selected.id) ?? []}
           onClose={() => setSelectedId(null)}
           onSelectStation={onSelectStation}
           showActionButtons={showActionButtons}
@@ -172,6 +223,7 @@ function BoundsInvalidator() {
 function StationSheet({
   station,
   advisory,
+  reports = [],
   onClose,
   onSelectStation,
   showActionButtons,
@@ -249,6 +301,36 @@ function StationSheet({
           </div>
         )}
 
+        {reports.length > 0 && (
+          <div className="mt-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-purple-700 mb-1.5 flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className="h-2 w-2 rounded-full bg-purple-600"
+              />
+              Rider reports · {reports.length}
+            </div>
+            <ul className="space-y-1.5 max-h-40 overflow-y-auto">
+              {reports.map((r, i) => (
+                <li
+                  key={i}
+                  className="rounded-lg bg-purple-50 border border-purple-200 px-3 py-2 text-[12px] text-purple-900"
+                >
+                  <div className="font-semibold capitalize">{r.category}</div>
+                  {r.message && (
+                    <div className="mt-0.5 leading-snug">{r.message}</div>
+                  )}
+                  {r.reportedAt && (
+                    <div className="mt-0.5 text-[11px] text-purple-700/70">
+                      {relativeTime(r.reportedAt)}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {showActionButtons && (
           <div className="mt-4 grid grid-cols-2 gap-2">
             {onSelectStation ? (
@@ -295,4 +377,17 @@ function StationSheet({
       </div>
     </>
   );
+}
+
+function relativeTime(iso) {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const s = Math.max(1, Math.round((Date.now() - then) / 1000));
+  if (s < 60) return `${s}s ago`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  return `${d}d ago`;
 }

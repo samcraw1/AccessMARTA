@@ -55,6 +55,8 @@ export default function RouteResults() {
   } = result;
   const primaryRoute = accessibleRoute ?? standardRoute;
   const hasComparison = !!accessibleRoute;
+  const usesShuttle =
+    accessibleRoute?.legs?.some((l) => l.line === "Shuttle") ?? false;
   const [reportOpen, setReportOpen] = useState(false);
   const routeStationIds = primaryRoute.path;
   const defaultReportStation =
@@ -111,6 +113,16 @@ export default function RouteResults() {
           differenceMinutes={differenceMinutes}
           blockedStations={blockedStations}
         />
+
+        {usesShuttle && (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[12px] text-amber-900 leading-snug">
+            <span className="font-semibold">Demo note:</span> the &ldquo;Accessible
+            Shuttle&rdquo; leg is a modeled connector for this hackathon build.
+            In production it would combine the Atlanta Streetcar, MARTA Mobility
+            paratransit, or verified accessible walking directions between
+            adjacent stations.
+          </div>
+        )}
 
         <section>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-marta-ink/60 mb-3">
