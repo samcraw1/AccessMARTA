@@ -5,6 +5,7 @@ import AccessibilityToggle from "../components/AccessibilityToggle.jsx";
 import AccessibilityMap from "../components/AccessibilityMap.jsx";
 import ExpandedMapOverlay from "../components/ExpandedMapOverlay.jsx";
 import CopilotBubble from "../components/CopilotBubble.jsx";
+import AboutPanel from "../components/AboutPanel.jsx";
 import { STATION_BY_ID } from "../data/stations.js";
 import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 import { useRecentTrips } from "../lib/useRecentTrips.js";
@@ -233,6 +234,17 @@ export default function Home() {
           }}
         />
       )}
+
+      <AboutPanel
+        onLoadDemo={() => {
+          setFrom("lindbergh-center");
+          setTo("georgia-state");
+          setAccessible(true);
+          document
+            .getElementById("trip-form")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
 
       <CopilotBubble />
     </div>
