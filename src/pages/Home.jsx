@@ -74,14 +74,27 @@ export default function Home() {
 
   return (
     <div className="pb-24">
-      <section className="h-[42vh] min-h-[280px] max-h-[440px] w-full">
-        <AccessibilityMap
-          advisoriesMap={advisoriesMap}
-          onSelectStation={handleMapPick}
-        />
-      </section>
+      <div className="max-w-md mx-auto px-4 pt-4 space-y-4">
+        <section>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-marta-ink/60">
+              System accessibility
+            </h2>
+            <SourceBadge
+              source={source}
+              updatedAt={updatedAt}
+              loading={loading}
+            />
+          </div>
+          <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm bg-white h-[34vh] min-h-[240px] max-h-[380px]">
+            <AccessibilityMap
+              advisoriesMap={advisoriesMap}
+              onSelectStation={handleMapPick}
+              showLegend={false}
+            />
+          </div>
+        </section>
 
-      <div className="max-w-md mx-auto px-4 pt-5 space-y-4">
         <section id="trip-form">
           <h1 className="text-2xl font-bold tracking-tight text-marta-ink">
             Plan an accessible trip
@@ -128,12 +141,9 @@ export default function Home() {
         </form>
 
         <section>
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-marta-ink/60">
-              Live elevator status
-            </h2>
-            <SourceBadge source={source} updatedAt={updatedAt} loading={loading} />
-          </div>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-marta-ink/60 mb-2">
+            Active advisories
+          </h2>
           <ul className="space-y-2">
             {issues.length === 0 && (
               <li className="rounded-xl bg-white border border-black/10 shadow-sm px-3 py-3 text-sm text-marta-ink/70 text-center">
