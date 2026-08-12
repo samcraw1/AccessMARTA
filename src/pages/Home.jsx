@@ -4,6 +4,7 @@ import StationSelect from "../components/StationSelect.jsx";
 import AccessibilityToggle from "../components/AccessibilityToggle.jsx";
 import AccessibilityMap from "../components/AccessibilityMap.jsx";
 import ExpandedMapOverlay from "../components/ExpandedMapOverlay.jsx";
+import CopilotBubble from "../components/CopilotBubble.jsx";
 import { STATION_BY_ID } from "../data/stations.js";
 import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 
@@ -185,6 +186,8 @@ export default function Home() {
           }}
         />
       )}
+
+      <CopilotBubble />
     </div>
   );
 }
