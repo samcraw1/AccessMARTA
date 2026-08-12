@@ -152,7 +152,7 @@ export default function Home() {
         )}
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="relative">
+          <div className="relative space-y-4">
             <StationSelect
               id="from"
               label="From"
@@ -161,24 +161,24 @@ export default function Home() {
               exclude={to}
               placeholder="Choose starting station"
             />
+            <StationSelect
+              id="to"
+              label="To"
+              value={to}
+              onChange={setTo}
+              exclude={from}
+              placeholder="Choose destination"
+            />
             <button
               type="button"
               onClick={swap}
               aria-label="Swap From and To"
               disabled={!from || !to}
-              className="absolute right-2 -bottom-6 z-10 h-10 w-10 rounded-full bg-white border border-black/10 shadow-sm flex items-center justify-center text-marta-ink hover:bg-marta-bg disabled:opacity-40 active:scale-95 transition"
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-white border border-black/10 shadow-md flex items-center justify-center text-marta-ink hover:bg-marta-bg disabled:opacity-40 active:scale-95 transition"
             >
-              <SwapIcon className="h-4 w-4" />
+              <SwapIcon className="h-3.5 w-3.5" />
             </button>
           </div>
-          <StationSelect
-            id="to"
-            label="To"
-            value={to}
-            onChange={setTo}
-            exclude={from}
-            placeholder="Choose destination"
-          />
           <AccessibilityToggle value={accessible} onChange={setAccessible} />
 
           {error && (
