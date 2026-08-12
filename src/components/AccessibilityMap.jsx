@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   MapContainer,
@@ -15,12 +15,7 @@ import {
   LINE_SEQUENCES,
   LINE_COLORS,
 } from "../data/stations.js";
-import {
-  ADVISORY_BY_STATION,
-  stationsWithIssues,
-  statusFor,
-} from "../data/advisories.js";
-import LinePill from "../components/LinePill.jsx";
+import LinePill from "./LinePill.jsx";
 
 const STATUS_STYLE = {
   operational: { color: "#10b981", label: "Operational" },
@@ -28,10 +23,20 @@ const STATUS_STYLE = {
   outage: { color: "#ef4444", label: "Elevator outage" },
 };
 
-export default function SystemMap() {
+/**
+ * Interactive MARTA system map with per-station accessibility status.
+ * `advisoriesMap` is `{stationId: advisory}` — pass live or fallback set.
+ * Emits `onSelectStation(stationId)` when a station is picked from the sheet
+ * — used by the caller to pre-fill trip-planner state on the same page.
+ */
+export default function AccessibilityMap({
+  advisoriesMap = {},
+  onSelectStation,
+  showLegend = true,
+  showActionButtons = true,
+}) {
   const [selectedId, setSelectedId] = useState(null);
   const selected = selectedId ? STATION_BY_ID[selectedId] : null;
-  const issues = stationsWithIssues();
 
   const bounds = useMemo(() => {
     const pts = STATIONS.map((s) => [s.latitude, s.longitude]);
@@ -50,12 +55,16 @@ export default function SystemMap() {
     return polys;
   }, []);
 
+  const advisoryCount = Object.values(advisoriesMap).filter(
+    (a) => a && a.status !== "operational"
+  ).length;
+
   return (
-    <div className="relative h-[calc(100vh-64px)]">
+    <div className="relative h-full w-full">
       <MapContainer
         bounds={bounds}
         boundsOptions={{ padding: [24, 24] }}
-        scrollWheelZoom
+        scrollWheelZoom={false}
         className="h-full w-full"
         preferCanvas
       >
@@ -78,7 +87,7 @@ export default function SystemMap() {
         ))}
 
         {STATIONS.map((s) => {
-          const status = statusFor(s.id);
+          const status = advisoriesMap[s.id]?.status ?? "operational";
           const style = STATUS_STYLE[status];
           const isSelected = selectedId === s.id;
           return (
@@ -105,26 +114,29 @@ export default function SystemMap() {
         })}
       </MapContainer>
 
-      <div className="absolute top-3 right-3 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-md border border-black/5 px-3 py-2 text-[11px] flex items-center gap-3">
-        {Object.entries(STATUS_STYLE).map(([status, style]) => (
-          <div key={status} className="flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 rounded-full inline-block"
-              style={{ backgroundColor: style.color }}
-              aria-hidden
-            />
-            <span className="text-marta-ink/80">{style.label}</span>
-          </div>
-        ))}
-      </div>
+      {showLegend && (
+        <div className="absolute top-3 right-3 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-md border border-black/5 px-3 py-2 text-[11px] flex items-center gap-3">
+          {Object.entries(STATUS_STYLE).map(([status, style]) => (
+            <div key={status} className="flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-full inline-block"
+                style={{ backgroundColor: style.color }}
+                aria-hidden
+              />
+              <span className="text-marta-ink/80">{style.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <div className="absolute bottom-3 left-3 right-3 z-[400] pointer-events-none">
-        {!selected && (
+      {!selected && (
+        <div className="absolute bottom-3 left-3 right-3 z-[400] pointer-events-none">
           <div className="pointer-events-auto rounded-xl bg-white/95 backdrop-blur border border-black/5 shadow-md px-4 py-2.5 text-xs text-marta-ink/70 text-center">
-            {issues.length > 0 ? (
+            {advisoryCount > 0 ? (
               <>
                 <span className="font-semibold text-marta-ink">
-                  {issues.length} active advisor{issues.length === 1 ? "y" : "ies"}
+                  {advisoryCount} active advisor
+                  {advisoryCount === 1 ? "y" : "ies"}
                 </span>{" "}
                 — tap a station for details
               </>
@@ -132,13 +144,16 @@ export default function SystemMap() {
               "Tap any station to see accessibility details"
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {selected && (
         <StationSheet
           station={selected}
+          advisory={advisoriesMap[selected.id] ?? null}
           onClose={() => setSelectedId(null)}
+          onSelectStation={onSelectStation}
+          showActionButtons={showActionButtons}
         />
       )}
     </div>
@@ -147,14 +162,20 @@ export default function SystemMap() {
 
 function BoundsInvalidator() {
   const map = useMap();
-  // Nudge Leaflet to re-measure on mount so bounds render correctly inside
-  // dynamically-sized parents.
-  setTimeout(() => map.invalidateSize(), 50);
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 50);
+    return () => clearTimeout(t);
+  }, [map]);
   return null;
 }
 
-function StationSheet({ station, onClose }) {
-  const advisory = ADVISORY_BY_STATION[station.id];
+function StationSheet({
+  station,
+  advisory,
+  onClose,
+  onSelectStation,
+  showActionButtons,
+}) {
   const status = advisory?.status ?? "operational";
   const style = STATUS_STYLE[status];
   return (
@@ -228,20 +249,49 @@ function StationSheet({ station, onClose }) {
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link
-            to={`/?from=${station.id}`}
-            className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-semibold text-marta-ink text-center hover:bg-marta-bg"
-          >
-            Trip from here
-          </Link>
-          <Link
-            to={`/?to=${station.id}`}
-            className="rounded-xl bg-marta-ink text-white px-3 py-2.5 text-sm font-semibold text-center hover:bg-black"
-          >
-            Trip to here
-          </Link>
-        </div>
+        {showActionButtons && (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {onSelectStation ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectStation("from", station.id);
+                    onClose();
+                  }}
+                  className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-semibold text-marta-ink text-center hover:bg-marta-bg"
+                >
+                  Trip from here
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectStation("to", station.id);
+                    onClose();
+                  }}
+                  className="rounded-xl bg-marta-ink text-white px-3 py-2.5 text-sm font-semibold text-center hover:bg-black"
+                >
+                  Trip to here
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to={`/?from=${station.id}`}
+                  className="rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm font-semibold text-marta-ink text-center hover:bg-marta-bg"
+                >
+                  Trip from here
+                </Link>
+                <Link
+                  to={`/?to=${station.id}`}
+                  className="rounded-xl bg-marta-ink text-white px-3 py-2.5 text-sm font-semibold text-center hover:bg-black"
+                >
+                  Trip to here
+                </Link>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

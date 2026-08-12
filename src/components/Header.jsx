@@ -16,24 +16,14 @@ export default function Header() {
             </div>
           </div>
         </Link>
-        <nav className="flex items-center gap-4">
-          {pathname !== "/map" && (
-            <Link
-              to="/map"
-              className="text-sm text-white/80 hover:text-white"
-            >
-              System map
-            </Link>
-          )}
-          {pathname !== "/" && (
-            <Link
-              to="/"
-              className="text-sm text-white/80 hover:text-white underline underline-offset-4"
-            >
-              New trip
-            </Link>
-          )}
-        </nav>
+        {pathname !== "/" && (
+          <Link
+            to="/"
+            className="text-sm text-white/80 hover:text-white underline underline-offset-4"
+          >
+            New trip
+          </Link>
+        )}
       </div>
     </header>
   );

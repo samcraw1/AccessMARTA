@@ -1,6 +1,6 @@
 import { STATION_BY_ID } from "../data/stations.js";
 import { buildGraph, TRANSFER_MINUTES } from "../data/graph.js";
-import { outageStationIds, ADVISORY_BY_STATION } from "../data/advisories.js";
+import { ADVISORY_BY_STATION as FALLBACK_ADVISORY_MAP } from "../data/advisories.js";
 
 const GRAPH = buildGraph();
 
@@ -99,7 +99,12 @@ function dijkstra(fromId, toId, blocked) {
  * `accessibleRoute` is null if not requested or identical to standardRoute.
  * `blockedStations` lists outage-stations the STANDARD route passes through.
  */
-export function findRoutes(fromId, toId, { accessibilityMode = true } = {}) {
+export function findRoutes(
+  fromId,
+  toId,
+  { accessibilityMode = true } = {},
+  advisoriesMap = FALLBACK_ADVISORY_MAP
+) {
   if (!STATION_BY_ID[fromId]) throw new Error(`Unknown origin: ${fromId}`);
   if (!STATION_BY_ID[toId]) throw new Error(`Unknown destination: ${toId}`);
   if (fromId === toId) {
@@ -123,24 +128,27 @@ export function findRoutes(fromId, toId, { accessibilityMode = true } = {}) {
     };
   }
 
-  const outages = outageStationIds();
+  const outages = new Set(
+    Object.values(advisoriesMap)
+      .filter((a) => a.status === "outage")
+      .map((a) => a.stationId)
+  );
   const blockedOnStandard = standard.path.filter(
     (id) => outages.has(id) && id !== fromId && id !== toId
   );
 
   if (!accessibilityMode) {
     return {
-      standardRoute: annotate(standard),
+      standardRoute: annotate(standard, advisoriesMap),
       accessibleRoute: null,
       differenceMinutes: 0,
       blockedStations: blockedOnStandard,
     };
   }
 
-  // Accessible mode: only compute alternate if the standard route is blocked.
   if (blockedOnStandard.length === 0) {
     return {
-      standardRoute: annotate(standard),
+      standardRoute: annotate(standard, advisoriesMap),
       accessibleRoute: null,
       differenceMinutes: 0,
       blockedStations: [],
@@ -153,20 +161,20 @@ export function findRoutes(fromId, toId, { accessibilityMode = true } = {}) {
   const accessible = dijkstra(fromId, toId, blocked);
 
   return {
-    standardRoute: annotate(standard),
-    accessibleRoute: accessible ? annotate(accessible) : null,
+    standardRoute: annotate(standard, advisoriesMap),
+    accessibleRoute: accessible ? annotate(accessible, advisoriesMap) : null,
     differenceMinutes: accessible ? accessible.minutes - standard.minutes : 0,
     blockedStations: blockedOnStandard,
   };
 }
 
-function annotate(route) {
+function annotate(route, advisoriesMap) {
   return {
     ...route,
     stations: route.path.map((id) => ({
       id,
       name: STATION_BY_ID[id]?.name ?? id,
-      advisory: ADVISORY_BY_STATION[id] ?? null,
+      advisory: advisoriesMap[id] ?? null,
     })),
   };
 }

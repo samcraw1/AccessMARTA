@@ -1,25 +1,32 @@
 import { STATION_BY_ID, LINE_COLORS } from "../data/stations.js";
-import { ADVISORY_BY_STATION } from "../data/advisories.js";
+import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 
 /**
  * Vertical timeline of route steps. For each station, shows elevator status;
  * for each transition, shows the line color and any transfer.
  */
 export default function RouteSteps({ route }) {
+  const { advisoriesMap } = useAdvisories();
   if (!route) return null;
   const segments = buildSegments(route);
   return (
     <ol className="relative pl-6">
       {segments.map((seg, i) => (
-        <Segment key={i} segment={seg} isFirst={i === 0} isLast={i === segments.length - 1} />
+        <Segment
+          key={i}
+          segment={seg}
+          advisoriesMap={advisoriesMap}
+          isFirst={i === 0}
+          isLast={i === segments.length - 1}
+        />
       ))}
     </ol>
   );
 }
 
-function Segment({ segment, isFirst, isLast }) {
+function Segment({ segment, advisoriesMap, isFirst, isLast }) {
   if (segment.type === "station") {
-    const advisory = ADVISORY_BY_STATION[segment.stationId];
+    const advisory = advisoriesMap[segment.stationId];
     const status = advisory?.status ?? "operational";
     const statusColor = {
       operational: "bg-emerald-500",

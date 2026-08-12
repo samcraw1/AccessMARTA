@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { findRoutes } from "../lib/routing.js";
 import { STATION_BY_ID } from "../data/stations.js";
+import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 import RouteComparison from "../components/RouteComparison.jsx";
 import RouteSteps from "../components/RouteSteps.jsx";
 import RouteMap from "../components/RouteMap.jsx";
@@ -15,11 +16,12 @@ export default function RouteResults() {
 
   const fromStation = STATION_BY_ID[from];
   const toStation = STATION_BY_ID[to];
+  const { advisoriesMap } = useAdvisories();
 
   const result = useMemo(() => {
     if (!fromStation || !toStation) return null;
-    return findRoutes(from, to, { accessibilityMode });
-  }, [from, to, accessibilityMode, fromStation, toStation]);
+    return findRoutes(from, to, { accessibilityMode }, advisoriesMap);
+  }, [from, to, accessibilityMode, fromStation, toStation, advisoriesMap]);
 
   if (!fromStation || !toStation) {
     return (

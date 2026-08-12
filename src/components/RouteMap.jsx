@@ -9,7 +9,7 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import { STATION_BY_ID, LINE_COLORS } from "../data/stations.js";
-import { ADVISORY_BY_STATION } from "../data/advisories.js";
+import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 
 // Fix default marker icon paths (we use CircleMarkers, so this is defensive).
 delete L.Icon.Default.prototype._getIconUrl;
@@ -26,6 +26,7 @@ export default function RouteMap({
   fromId,
   toId,
 }) {
+  const { advisoriesMap } = useAdvisories();
   const standardCoords = useMemo(() => pathToCoords(standardRoute), [
     standardRoute,
   ]);
@@ -91,6 +92,7 @@ export default function RouteMap({
         <StationMarker
           key={s.id}
           station={s}
+          advisory={advisoriesMap[s.id] ?? null}
           isOrigin={s.id === fromId}
           isDestination={s.id === toId}
         />
@@ -111,8 +113,7 @@ function FitBounds({ bounds }) {
   return null;
 }
 
-function StationMarker({ station, isOrigin, isDestination }) {
-  const advisory = ADVISORY_BY_STATION[station.id];
+function StationMarker({ station, advisory, isOrigin, isDestination }) {
   const status = advisory?.status ?? "operational";
   const color = {
     operational: "#10b981",
