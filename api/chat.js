@@ -21,7 +21,10 @@ import { ADVISORIES as FALLBACK, ADVISORY_BY_STATION } from "../src/data/advisor
 // we import from src/ is pure JS with no Node-only APIs.
 export const config = { runtime: "edge" };
 
-const MODEL_ID = "anthropic/claude-haiku-4.5";
+// Free-tier compatible model on Vercel AI Gateway. Swap to
+// anthropic/claude-haiku-4.5 or anthropic/claude-sonnet-4.6 once the
+// account has paid credits.
+const MODEL_ID = "openai/gpt-4o-mini";
 
 const stationRoster = STATIONS.map(
   (s) => `${s.name} (id=${s.id}, lines=${s.lines.join("/")})`
