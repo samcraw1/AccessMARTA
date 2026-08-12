@@ -16,6 +16,11 @@ import { STATIONS, STATION_BY_ID } from "../src/data/stations.js";
 import { findRoutes } from "../src/lib/routing.js";
 import { ADVISORIES as FALLBACK, ADVISORY_BY_STATION } from "../src/data/advisories.js";
 
+// Use the Edge runtime so we get standard Web Request/Response signatures
+// (needed for `streamText` + `createUIMessageStreamResponse`). All the code
+// we import from src/ is pure JS with no Node-only APIs.
+export const config = { runtime: "edge" };
+
 const MODEL_ID = "anthropic/claude-haiku-4.5";
 
 const stationRoster = STATIONS.map(
@@ -45,12 +50,13 @@ export default async function handler(req) {
   }
 
   const body = await req.json();
-  const messages = body?.messages ?? [];
+  const uiMessages = body?.messages ?? [];
+  const modelMessages = await convertToModelMessages(uiMessages);
 
   const result = streamText({
     model: MODEL_ID,
     system: SYSTEM_PROMPT,
-    messages: convertToModelMessages(messages),
+    messages: modelMessages,
     stopWhen: stepCountIs(5),
     tools: buildTools(),
   });
