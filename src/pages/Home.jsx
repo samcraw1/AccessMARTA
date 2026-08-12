@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import StationSelect from "../components/StationSelect.jsx";
 import AccessibilityToggle from "../components/AccessibilityToggle.jsx";
 import AccessibilityMap from "../components/AccessibilityMap.jsx";
+import ExpandedMapOverlay from "../components/ExpandedMapOverlay.jsx";
 import { STATION_BY_ID } from "../data/stations.js";
 import { useAdvisories } from "../context/AdvisoriesContext.jsx";
 
@@ -24,6 +25,7 @@ export default function Home() {
     return stored === null ? true : stored === "true";
   });
   const [error, setError] = useState("");
+  const [mapExpanded, setMapExpanded] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, String(accessible));
@@ -74,7 +76,7 @@ export default function Home() {
 
   return (
     <div className="pb-24">
-      <div className="max-w-md mx-auto px-4 pt-4 space-y-4">
+      <div className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
         <section>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-marta-ink/60">
@@ -86,12 +88,20 @@ export default function Home() {
               loading={loading}
             />
           </div>
-          <div className="rounded-2xl overflow-hidden border border-black/10 shadow-sm bg-white h-[34vh] min-h-[240px] max-h-[380px]">
+          <div className="relative rounded-2xl overflow-hidden border border-black/10 shadow-sm bg-white h-[34vh] min-h-[240px] max-h-[380px]">
             <AccessibilityMap
               advisoriesMap={advisoriesMap}
               onSelectStation={handleMapPick}
               showLegend={false}
             />
+            <button
+              type="button"
+              onClick={() => setMapExpanded(true)}
+              aria-label="Expand map"
+              className="absolute top-2.5 right-2.5 z-[450] h-9 w-9 rounded-full bg-white/95 backdrop-blur border border-black/10 shadow-md flex items-center justify-center text-marta-ink hover:bg-white active:scale-95 transition"
+            >
+              <ExpandIcon className="h-4 w-4" />
+            </button>
           </div>
         </section>
 
@@ -164,7 +174,35 @@ export default function Home() {
           Metropolitan Atlanta Rapid Transit Authority.
         </p>
       </div>
+
+      {mapExpanded && (
+        <ExpandedMapOverlay
+          advisoriesMap={advisoriesMap}
+          onClose={() => setMapExpanded(false)}
+          onSelectStation={(field, id) => {
+            handleMapPick(field, id);
+            setMapExpanded(false);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function ExpandIcon({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+    </svg>
   );
 }
 
