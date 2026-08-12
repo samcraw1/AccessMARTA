@@ -138,6 +138,12 @@ export default function RouteResults() {
           >
             Plan another trip
           </Link>
+          <ShareTripButton
+            fromName={fromStation.name}
+            toName={toStation.name}
+            hasComparison={hasComparison}
+            differenceMinutes={differenceMinutes}
+          />
           <button
             type="button"
             onClick={() => setReportOpen(true)}
@@ -155,6 +161,48 @@ export default function RouteResults() {
         defaultStationId={defaultReportStation}
       />
     </div>
+  );
+}
+
+function ShareTripButton({ fromName, toName, hasComparison, differenceMinutes }) {
+  const [status, setStatus] = useState("idle"); // "idle" | "copied" | "shared" | "error"
+  async function share() {
+    const url =
+      typeof window !== "undefined" ? window.location.href : "";
+    const title = `AccessMARTA · ${fromName} → ${toName}`;
+    const text = hasComparison
+      ? `Accessible MARTA route from ${fromName} to ${toName} (+${differenceMinutes} min to avoid an elevator outage). Powered by AccessMARTA.`
+      : `MARTA route from ${fromName} to ${toName}. Powered by AccessMARTA.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        setStatus("shared");
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setStatus("copied");
+      } else {
+        setStatus("error");
+      }
+    } catch (err) {
+      // User dismissed the share sheet — treat as no-op, not an error.
+      if (err?.name !== "AbortError") setStatus("error");
+    }
+    setTimeout(() => setStatus("idle"), 2000);
+  }
+  const label = {
+    idle: "Share route",
+    shared: "Shared ✓",
+    copied: "Copied ✓",
+    error: "Try again",
+  }[status];
+  return (
+    <button
+      type="button"
+      onClick={share}
+      className="w-full sm:w-auto text-center rounded-xl border border-marta-ink/20 bg-marta-bg px-5 py-3 text-sm font-semibold text-marta-ink/80 hover:bg-white"
+    >
+      {label}
+    </button>
   );
 }
 

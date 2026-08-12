@@ -7,6 +7,7 @@ import ExpandedMapOverlay from "../components/ExpandedMapOverlay.jsx";
 import CopilotBubble from "../components/CopilotBubble.jsx";
 import { STATION_BY_ID } from "../data/stations.js";
 import { useAdvisories } from "../context/AdvisoriesContext.jsx";
+import { useRecentTrips } from "../lib/useRecentTrips.js";
 
 const STORAGE_KEY = "accessmarta.accessibility";
 
@@ -34,6 +35,7 @@ export default function Home() {
 
   const { advisories, advisoriesMap, source, updatedAt, loading } =
     useAdvisories();
+  const { trips: recentTrips, rememberTrip } = useRecentTrips();
 
   const issues = useMemo(
     () => advisories.filter((a) => a.status !== "operational"),
@@ -51,12 +53,24 @@ export default function Home() {
       return;
     }
     setError("");
+    rememberTrip({ from, to, accessibility: accessible });
     const p = new URLSearchParams({
       from,
       to,
       access: accessible ? "1" : "0",
     });
     navigate(`/route?${p.toString()}`);
+  }
+
+  function swap() {
+    setFrom(to);
+    setTo(from);
+  }
+
+  function loadRecent(trip) {
+    setFrom(trip.from);
+    setTo(trip.to);
+    setAccessible(trip.accessibility);
   }
 
   function handleMapPick(field, stationId) {
@@ -115,15 +129,48 @@ export default function Home() {
           </p>
         </section>
 
+        {recentTrips.length > 0 && (
+          <section aria-label="Recent trips">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-marta-ink/50 mb-1.5">
+              Recent
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {recentTrips.map((t, i) => (
+                <button
+                  key={`${t.from}-${t.to}-${t.accessibility}-${i}`}
+                  type="button"
+                  onClick={() => loadRecent(t)}
+                  className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-marta-ink shadow-sm hover:bg-marta-bg flex items-center gap-1.5"
+                >
+                  <span>{STATION_BY_ID[t.from]?.name ?? t.from}</span>
+                  <span className="text-marta-ink/40">→</span>
+                  <span>{STATION_BY_ID[t.to]?.name ?? t.to}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <form onSubmit={submit} className="space-y-4">
-          <StationSelect
-            id="from"
-            label="From"
-            value={from}
-            onChange={setFrom}
-            exclude={to}
-            placeholder="Choose starting station"
-          />
+          <div className="relative">
+            <StationSelect
+              id="from"
+              label="From"
+              value={from}
+              onChange={setFrom}
+              exclude={to}
+              placeholder="Choose starting station"
+            />
+            <button
+              type="button"
+              onClick={swap}
+              aria-label="Swap From and To"
+              disabled={!from || !to}
+              className="absolute right-2 -bottom-6 z-10 h-10 w-10 rounded-full bg-white border border-black/10 shadow-sm flex items-center justify-center text-marta-ink hover:bg-marta-bg disabled:opacity-40 active:scale-95 transition"
+            >
+              <SwapIcon className="h-4 w-4" />
+            </button>
+          </div>
           <StationSelect
             id="to"
             label="To"
@@ -205,6 +252,23 @@ function ExpandIcon({ className }) {
       aria-hidden
     >
       <path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" />
+    </svg>
+  );
+}
+
+function SwapIcon({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M6 4v12M6 4l-3 3M6 4l3 3M14 16V4M14 16l-3-3M14 16l3-3" />
     </svg>
   );
 }

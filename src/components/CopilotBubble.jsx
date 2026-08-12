@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { STATION_BY_ID } from "../data/stations.js";
 import { useAdvisories } from "../context/AdvisoriesContext.jsx";
+import { useSpeechInput, useSpeechOutput } from "../lib/useVoice.js";
 
 const GENERIC_PROMPTS = [
   "Which stations have outages right now?",
@@ -41,6 +42,36 @@ function CopilotPanel({ onClose }) {
   const [input, setInput] = useState("");
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
+
+  const voiceOut = useSpeechOutput();
+  const spokenIdsRef = useRef(new Set());
+  const voiceIn = useSpeechInput({
+    onFinal: (text) => submitPrompt(text),
+  });
+
+  useEffect(() => {
+    // Speak new assistant text when voice-out is enabled. Track by message id
+    // so we don't repeat text on every stream chunk — read once when the
+    // response finishes streaming.
+    if (!voiceOut.enabled || status === "streaming") return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== "assistant") return;
+    if (spokenIdsRef.current.has(last.id)) return;
+    const text = (last.parts ?? [])
+      .filter((p) => p.type === "text")
+      .map((p) => p.text)
+      .join(" ")
+      .trim();
+    if (text) {
+      voiceOut.speak(text);
+      spokenIdsRef.current.add(last.id);
+    }
+  }, [messages, status, voiceOut]);
+
+  useEffect(() => {
+    return () => voiceOut.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -102,23 +133,53 @@ function CopilotPanel({ onClose }) {
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close copilot"
-            className="h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
-          >
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
+          <div className="flex items-center gap-1.5">
+            {voiceOut.supported && (
+              <button
+                type="button"
+                onClick={() => voiceOut.setEnabled(!voiceOut.enabled)}
+                aria-label={
+                  voiceOut.enabled
+                    ? "Turn off spoken replies"
+                    : "Turn on spoken replies"
+                }
+                aria-pressed={voiceOut.enabled}
+                title={
+                  voiceOut.enabled
+                    ? "Spoken replies: on"
+                    : "Spoken replies: off"
+                }
+                className={`h-9 w-9 rounded-full flex items-center justify-center transition ${
+                  voiceOut.enabled
+                    ? "bg-marta-green/90 text-white"
+                    : "bg-white/10 hover:bg-white/20 text-white"
+                }`}
+              >
+                {voiceOut.enabled ? (
+                  <SpeakerOnIcon className="h-4 w-4" />
+                ) : (
+                  <SpeakerOffIcon className="h-4 w-4" />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close copilot"
+              className="h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
             >
-              <path d="M5 5l10 10M15 5L5 15" />
-            </svg>
-          </button>
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <path d="M5 5l10 10M15 5L5 15" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div
@@ -152,9 +213,24 @@ function CopilotPanel({ onClose }) {
           }}
           className="border-t border-black/5 bg-white p-3 flex items-end gap-2"
         >
+          {voiceIn.supported && (
+            <button
+              type="button"
+              onClick={() => (voiceIn.listening ? voiceIn.stop() : voiceIn.start())}
+              aria-label={voiceIn.listening ? "Stop listening" : "Speak your question"}
+              aria-pressed={voiceIn.listening}
+              className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center transition ${
+                voiceIn.listening
+                  ? "bg-red-500 text-white animate-pulse"
+                  : "bg-marta-bg text-marta-ink hover:bg-marta-ink/10"
+              }`}
+            >
+              <MicIcon className="h-5 w-5" />
+            </button>
+          )}
           <textarea
             ref={inputRef}
-            value={input}
+            value={voiceIn.listening && voiceIn.interim ? voiceIn.interim : input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -163,7 +239,11 @@ function CopilotPanel({ onClose }) {
               }
             }}
             rows={1}
-            placeholder="Ask about accessibility or plan a trip…"
+            placeholder={
+              voiceIn.listening
+                ? "Listening…"
+                : "Ask about accessibility or plan a trip…"
+            }
             className="flex-1 resize-none rounded-xl border border-black/10 bg-marta-bg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-marta-blue max-h-32"
           />
           {busy ? (
@@ -336,6 +416,62 @@ function SparkleIcon({ className }) {
       aria-hidden
     >
       <path d="M10 1.5l1.6 4.4L16 7.5l-4.4 1.6L10 13.5 8.4 9.1 4 7.5l4.4-1.6L10 1.5zM15 12l.9 2.6L18.5 15.5l-2.6.9L15 19l-.9-2.6L11.5 15.5l2.6-.9L15 12z" />
+    </svg>
+  );
+}
+
+function MicIcon({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="9" y="3" width="6" height="12" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
+  );
+}
+
+function SpeakerOnIcon({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M11 5 6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  );
+}
+
+function SpeakerOffIcon({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M11 5 6 9H3v6h3l5 4V5z" />
+      <path d="m17 9 4 4M21 9l-4 4" />
     </svg>
   );
 }
