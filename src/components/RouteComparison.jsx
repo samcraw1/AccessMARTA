@@ -1,4 +1,5 @@
-import { STATION_BY_ID, LINE_COLORS } from "../data/stations.js";
+import { STATION_BY_ID } from "../data/stations.js";
+import LinePill from "./LinePill.jsx";
 
 /**
  * Shows one or two route cards side-by-side (or stacked on mobile).
@@ -151,25 +152,6 @@ function PathPreview({ route, state }) {
         ))}
       </div>
     </div>
-  );
-}
-
-function LinePill({ line }) {
-  const color = LINE_COLORS[line];
-  if (!color) {
-    return (
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-marta-ink bg-marta-ink/10 px-2 py-0.5 rounded">
-        {line}
-      </span>
-    );
-  }
-  return (
-    <span
-      className="text-[10px] font-semibold uppercase tracking-wider text-white px-2 py-0.5 rounded"
-      style={{ backgroundColor: color }}
-    >
-      {line}
-    </span>
   );
 }
 

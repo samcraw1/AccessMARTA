@@ -1,6 +1,7 @@
 import { Route, Routes, Navigate } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import RouteResults from "./pages/RouteResults.jsx";
+import SystemMap from "./pages/SystemMap.jsx";
 import Header from "./components/Header.jsx";
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/route" element={<RouteResults />} />
+          <Route path="/map" element={<SystemMap />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

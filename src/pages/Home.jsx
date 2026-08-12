@@ -1,15 +1,21 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import StationSelect from "../components/StationSelect.jsx";
 import AccessibilityToggle from "../components/AccessibilityToggle.jsx";
+import { STATION_BY_ID } from "../data/stations.js";
 import { stationsWithIssues } from "../data/advisories.js";
 
 const STORAGE_KEY = "accessmarta.accessibility";
 
 export default function Home() {
   const navigate = useNavigate();
-  const [from, setFrom] = useState("lindbergh-center");
-  const [to, setTo] = useState("georgia-state");
+  const [params] = useSearchParams();
+  const initialFrom =
+    STATION_BY_ID[params.get("from") ?? ""] ? params.get("from") : "lindbergh-center";
+  const initialTo =
+    STATION_BY_ID[params.get("to") ?? ""] ? params.get("to") : "georgia-state";
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
   const [accessible, setAccessible] = useState(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored === null ? true : stored === "true";
@@ -103,6 +109,12 @@ export default function Home() {
             <AdvisoryCard key={a.stationId} advisory={a} />
           ))}
         </ul>
+        <Link
+          to="/map"
+          className="mt-3 block text-center rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-marta-ink hover:bg-marta-bg"
+        >
+          See all stations on the map
+        </Link>
       </section>
 
       <p className="text-[11px] text-marta-ink/40 mt-8 leading-relaxed">

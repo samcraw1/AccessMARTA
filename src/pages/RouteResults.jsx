@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { findRoutes } from "../lib/routing.js";
 import { STATION_BY_ID } from "../data/stations.js";
 import RouteComparison from "../components/RouteComparison.jsx";
 import RouteSteps from "../components/RouteSteps.jsx";
 import RouteMap from "../components/RouteMap.jsx";
+import ReportIssueModal from "../components/ReportIssueModal.jsx";
 
 export default function RouteResults() {
   const [params] = useSearchParams();
@@ -52,6 +53,14 @@ export default function RouteResults() {
   } = result;
   const primaryRoute = accessibleRoute ?? standardRoute;
   const hasComparison = !!accessibleRoute;
+  const [reportOpen, setReportOpen] = useState(false);
+  const routeStationIds = primaryRoute.path;
+  const defaultReportStation =
+    blockedStations[0] ??
+    routeStationIds.find(
+      (id) => STATION_BY_ID[id] && id !== from && id !== to
+    ) ??
+    routeStationIds[0];
 
   return (
     <div className="max-w-2xl mx-auto pb-16">
@@ -108,15 +117,29 @@ export default function RouteResults() {
           <RouteSteps route={primaryRoute} />
         </section>
 
-        <div className="flex justify-center pt-2">
+        <div className="flex flex-col sm:flex-row justify-center items-center gap-2 pt-2">
           <Link
             to="/"
-            className="rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-semibold text-marta-ink shadow-sm hover:bg-marta-bg"
+            className="w-full sm:w-auto text-center rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-semibold text-marta-ink shadow-sm hover:bg-marta-bg"
           >
             Plan another trip
           </Link>
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="w-full sm:w-auto text-center rounded-xl border border-marta-ink/20 bg-marta-bg px-5 py-3 text-sm font-semibold text-marta-ink/80 hover:bg-white"
+          >
+            Report an issue
+          </button>
         </div>
       </div>
+
+      <ReportIssueModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        routeStationIds={routeStationIds}
+        defaultStationId={defaultReportStation}
+      />
     </div>
   );
 }
